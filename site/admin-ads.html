@@ -451,9 +451,9 @@
             editAd(index);
         });
 
-        // Split off a leading "<!-- label: X -->" line stored in the ad HTML
+        // Split off a leading label comment line stored in the ad HTML
         function extractLabel(ad) {
-            const m = ad.match(/^<!--\s*label:\s*(.*?)\s*-->\s*/);
+            const m = ad.match(/^<!-{2}\s*label:\s*(.*?)\s*-{2}>\s*/);
             return m ? { label: m[1], html: ad.slice(m[0].length) } : { label: '', html: ad };
         }
 
@@ -525,7 +525,7 @@
             // Store label as a leading comment line in the ad block
             const label = $('#ad-label').val().trim().replace(/--/g, '-');
             if (label) {
-                html = `<!-- label: ${label} -->\n` + html;
+                html = '<!' + '-- label: ' + label + ' --' + '>\n' + html;
             }
 
             const payload = {
