@@ -323,6 +323,11 @@
                 </div>
             </div>
 
+            <div class="form-group">
+                <label for="ad-label">Label (shows as hover tooltip on the site, optional):</label>
+                <input type="text" id="ad-label" placeholder="e.g. a-ads leaderboard, partner banner">
+            </div>
+
             <button type="submit" class="button-primary" id="submit-btn">Add Banner Ad</button>
             <button type="button" class="cancel-btn" id="cancel-btn" style="display: none;" onclick="cancelEdit()">Cancel Edit</button>
         </form>
@@ -388,10 +393,12 @@
                 if (data.success && data.ads.length > 0) {
                     let html = '';
                     data.ads.forEach((ad, index) => {
+                    const { label } = extractLabel(ad);
                     html += `
                             <div class="ad-item clearfix" data-index="${index}">
                                 <button class="delete-btn" onclick="deleteAd(${index})">Delete</button>
                                 <button class="edit-btn" data-index="${index}">Edit</button>
+                                <div style="font-size:12px;color:#666;margin-bottom:4px;">Label: ${label ? escapeHtml(label) : '<em>none (shows as "ad #' + (index + 1) + '")</em>'}</div>
                                 <div class="ad-content">${escapeHtml(ad)}</div>
                                 <div class="ad-preview" style="${currentType === 'floating' ? 'width: 250px;' : ''} transform: scale(0.5); transform-origin: top left; height: 100px; overflow: hidden; border: 1px solid #ddd;">
                                     ${ad}
@@ -444,14 +451,21 @@
             editAd(index);
         });
 
+        // Split off a leading "<!-- label: X -->" line stored in the ad HTML
+        function extractLabel(ad) {
+            const m = ad.match(/^<!--\s*label:\s*(.*?)\s*-->\s*/);
+            return m ? { label: m[1], html: ad.slice(m[0].length) } : { label: '', html: ad };
+        }
+
         function editAd(index) {
             editingIndex = index;
-            const adContent = window.adContents[index] || '';
-            
+            const { label, html: adContent } = extractLabel(window.adContents[index] || '');
+
             // Switch to custom mode for editing (existing ads are raw HTML)
             $('input[name="ad-mode"][value="custom"]').prop('checked', true);
             switchMode('custom');
             $('#ad-html').val(adContent);
+            $('#ad-label').val(label);
             
             $('#form-title').text(`Edit ${currentType === 'banner' ? 'Banner' : 'Floating'} Ad`);
             $('#submit-btn').text('Save Changes');
@@ -466,6 +480,7 @@
             editingIndex = -1;
             // Reset form fields
             $('#ad-html').val('');
+            $('#ad-label').val('');
             $('#link-url').val('');
             $('#image-url').val('');
             $('#upload-result').hide();
@@ -505,6 +520,12 @@
                     alert('Please enter ad code');
                     return;
                 }
+            }
+
+            // Store label as a leading comment line in the ad block
+            const label = $('#ad-label').val().trim().replace(/--/g, '-');
+            if (label) {
+                html = `<!-- label: ${label} -->\n` + html;
             }
 
             const payload = {

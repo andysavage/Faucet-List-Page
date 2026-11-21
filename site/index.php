@@ -1,20 +1,30 @@
 <?php
 // Read and rotate ads from a file
+// Returns ['html' => ad markup, 'label' => hover-tooltip identifier] or null
 function getRandomAd($filename) {
     $adsFile = __DIR__ . '/../data/' . $filename;
     if (!file_exists($adsFile)) {
-        return '';
+        return null;
     }
-    
+
     $content = file_get_contents($adsFile);
-    $ads = array_filter(array_map('trim', explode('---', $content)));
-    
+    $ads = array_values(array_filter(array_map('trim', explode('---', $content))));
+
     if (empty($ads)) {
-        return '';
+        return null;
     }
-    
+
     // Pick a random ad
-    return $ads[array_rand($ads)];
+    $index = array_rand($ads);
+    $html = $ads[$index];
+
+    // Optional first line "<!-- label: Some name -->" names the ad for tooltips
+    $label = 'ad #' . ($index + 1) . ' (' . $filename . ')';
+    if (preg_match('/^<!--\s*label:\s*(.+?)\s*-->/', $html, $m)) {
+        $label = $m[1];
+    }
+
+    return ['html' => $html, 'label' => $label];
 }
 
 $bannerAd = getRandomAd('ads.txt');
@@ -891,10 +901,10 @@ $floatingAd = getRandomAd('ads-floating.txt');
         </div>
     </div>
 
-    <div id="banner-outer" style="position: relative; max-width: 728px; margin: 0 auto 20px auto; text-align: center;">
+    <div id="banner-outer" style="position: relative; max-width: 728px; margin: 0 auto 20px auto; text-align: center;"<?php echo $bannerAd ? ' title="' . htmlspecialchars($bannerAd['label']) . '"' : ''; ?>>
         <div id="banner-wrap"
             style="aspect-ratio: 728 / 90; display: flex; justify-content: center; align-items: center;">
-            <?php echo $bannerAd; ?>
+            <?php echo $bannerAd ? $bannerAd['html'] : ''; ?>
         </div>
     </div>
     <script src="/js/banner.js"></script>
@@ -1421,9 +1431,9 @@ $floatingAd = getRandomAd('ads-floating.txt');
     </footer>
 
 <?php if ($floatingAd): ?>
-    <div id="float-notice" class="float-notice">
+    <div id="float-notice" class="float-notice" title="<?php echo htmlspecialchars($floatingAd['label']); ?>">
         <div class="float-notice-close" onclick="closeNotice()" title="Close">×</div>
-        <div class="float-notice-content"><?php echo $floatingAd; ?></div>
+        <div class="float-notice-content"><?php echo $floatingAd['html']; ?></div>
     </div>
     <script>
     (function() {
