@@ -1,275 +1,159 @@
-# AGENTS.md
+# faucetlist.org — agent guide
 
-This file provides guidance to WARP (warp.dev) when working with code in this repository.
+Shared rules: `../../AGENTS.md` (house-wide) and `../AGENTS.md` (DirectSponsor network). Read both
+first. Anything below takes precedence over them.
 
-## Project Overview
+## Index
 
-Faucetlist.org is a cryptocurrency faucet management system that helps users track and claim from crypto earning sites. Phase 1 is a web application with localStorage for guests and optional cloud sync for logged-in users via auth.directsponsor.org.
+| Section | Use it for |
+|---|---|
+| **Brief** | What the site is |
+| **Current** | Live state as of 2026-11-29 |
+| **Data** | Paths, files, where the analytics live |
+| **Rules** | Cloud-sync safety, what a deploy must never touch |
+| **Ads** | The two ad files, and the deep dive in `docs/` |
+| **Open Graph** | The self-hosted share image and how to regenerate it |
+| **Timers** | Why notifications and display are separate loops |
+| **Deploy** | The one deploy script and what it excludes |
+| **Known limitations** | Recorded, not bugs to rediscover |
+| **Archive** | What the 2026-11-29 rewrite removed, and where it went |
 
-## Architecture
+## Brief
 
-### Key Components
+A cryptocurrency faucet tracker: users list faucets, run claim timers, and get a notification when
+one is ready. Live at **faucetlist.org**. Guests are pure `localStorage`; signing in adds optional
+cloud sync through the network's shared JWT auth. PHP and vanilla JS, no framework, no build step —
+part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `deploy.sh`).
 
-**Frontend (site/)**
-- `index.php` - Main application page with PHP-based ad rotation and inline JavaScript for UI, auth, and faucet management
-- `ptc.html` - Minimal landing page for PTC traffic (fast-loading, rotating phrases, green theme)
-- `demo.html` - Demo page with 5 preset timers (5/4/3/2/1 min) to showcase functionality
-- `js/auth.js` - Authentication class for JWT-based login via auth.directsponsor.org
-- `admin-ads.html` - Admin interface for managing banner and floating ads
-- `stats.html` - Privacy-first analytics dashboard (sourced from `web-analytics/` sibling repo)
+## Current (2026-11-29)
 
-**Analytics (server-side, not in site/)**
-- `analytics.py` - Log parser (repo root); deployed to `~/scripts/analytics.py` on server by deploy script
-- `run-analytics.sh` - Wrapper script on server that extracts logs from DirectAdmin daily tarballs and runs parser
-- Data written to `public_html/data/analytics/report-YYYY-MM-DD.json` (excluded from deploy --delete)
-- Cron: `10 0 * * *` daily; source of truth and update instructions in `web-analytics/` sibling repo
+| Thing | State |
+|---|---|
+| Live URL | `https://faucetlist.org` |
+| Server | DirectAdmin, `directadmin-de.kxe.io:10500`; SSH alias `faucetlist-directadmin`, key `~/.ssh/faucetlist_key_rsa` |
+| Web root | `/home/faucetlist/domains/faucetlist.org/public_html/` |
+| Data dir | `/home/faucetlist/domains/faucetlist.org/data/` — **outside** the web root, server-managed |
+| Auth | JWT from auth.directsponsor.org; session in `localStorage` as `auth_session`; optional (guest mode is complete) |
+| Analytics | server-side log parse → `public_html/data/analytics/report-YYYY-MM-DD.json`, daily cron. The pipeline lives in `../web-analytics/` |
+| Backups | daily 05:45 UTC, pulled by the hub: `data/` + `public_html/media/` tarred by `../../backup-system/backup-faucetlist-data.sh` |
+| Repo | git; last commit 2026-11-21. Working tree had uncommitted ad-file changes on 2026-11-29 |
 
-**Backend API (site/api/)**
-- `faucet-sync.php` - Stores/loads user faucet lists as JSON files (keyed by user_id)
-- `get-banner-ads.php` - Returns ad templates from data files (supports banner and floating types)
-- `save-banner-ad.php` - Admin endpoint to save/edit ads (requires admin privileges)
-- `delete-banner-ad.php` - Admin endpoint to delete ads
-- `upload-banner.php` - Admin endpoint to upload images, saves to `/media/` folder
-- `auth-helper.php` - Authentication utility shared by ad endpoints
+## Data
 
-**Data Storage (data/)**
-- `ads.txt` - Banner ad templates (HTML, separated by `---`)
-- `ads-floating.txt` - Floating ad templates (managed only on server, NOT synced locally)
-- `faucetlist/` - User data directory containing `{user_id}.json` files (server-only, protected from deployments)
+| Path | What it is |
+|---|---|
+| `site/` | Web root: `index.php` (main app + server-side ad rotation), `ptc.html` (minimal PTC landing), `demo.html` (preset timers), `about.html`, `guide.html`, `stats.html`, `admin-ads.html`, `analytics.php`, `logger.php`, `refresh.php`, `css/site.css`, `js/` (`auth.js`, `banner.js`, `darkmode.js`), `favicons/`, `media/` (server-only) |
+| `site/api/` | `faucet-sync.php`, `get-banner-ads.php`, `save-banner-ad.php`, `delete-banner-ad.php`, `upload-banner.php`, `auth-helper.php`, `check-ads.php`, `user-stats.php`, `where-is-my-data.php`, `test-path.php` |
+| `data/` | Local reference copies of the ad files, plus `data/faucetlist/` — **only `test_sync.json` locally**; real user JSON is server-only |
+| `deploy-to-directadmin.sh` | The deploy (rsync over SSH) |
+| `docs/` | `ads.md` (ad system, adblocker naming), `open-graph.md` (share-image recipe) |
 
-### Data Flow
+`analytics.py` is **not** in this repo. It lives in `../web-analytics/analytics.py`, together with
+its setup guide and deployment notes; this site only hosts the JSON output and `analytics.php`.
 
-**User Data (Faucets)**
-1. Guest users: localStorage only
-2. Logged-in users: localStorage + POST to `faucet-sync.php` on every Claim click
-3. Server stores in `data/faucetlist/{user_id}.json`
-4. On load, logged-in users always load from cloud (cloud is source of truth); localStorage is only a local mirror, never uploaded back to cloud automatically
-5. If cloud fetch fails (null), falls back to localStorage read-only — never auto-uploads local data to cloud
-6. Guest faucets are preserved in `faucets_to_import` when logging in and offered via an explicit import modal
+## Rules
 
-**Cloud Sync Safety Rules (important — do not regress)**
-- `FaucetStore.getFaucets()`: if logged in and cloud returns any result (even empty array), use it and update localStorage. Never upload localStorage to cloud on load.
-- `faucet-sync.php` POST: merges incoming faucets with existing server data, keeping the higher (newer) `last_claim` per faucet ID. A stale client can never overwrite a newer server timestamp.
+### Cloud sync safety — do not regress
 
-**Advertisements**
-1. Banner ads: PHP reads `data/ads.txt` server-side, picks random ad on each page load
-2. Floating ads: PHP reads `data/ads-floating.txt` server-side, picks random ad; inline JS handles close button with 10-minute localStorage timer
-3. Admin manages ads through `admin-ads.html` which calls save/delete endpoints
-4. Ad content is HTML (can include images, links, scripts)
+1. **`FaucetStore.getFaucets()`:** if logged in and the cloud returns any result (even an empty
+   array), use it and update `localStorage`. **Never upload `localStorage` to the cloud on load.**
+2. **`faucet-sync.php` POST:** merges incoming faucets with the existing server data, keeping the
+   higher (newer) `last_claim` per faucet ID. A stale client can never overwrite a newer server
+   timestamp.
 
-### Authentication
+Guest faucets are preserved in `faucets_to_import` on login and offered through an explicit import
+modal — never silently merged. A failed cloud fetch falls back to `localStorage` **read-only**.
 
-- JWT tokens from auth.directsponsor.org
-- Session stored in localStorage under `auth_session`
-- `auth.js` handles login flow, token validation, and user info
-- Optional for users (guest mode works fine)
+### What a deploy must never touch
 
-### Browser Notifications
+- `data/` and `site/media/` are excluded from rsync and are managed on the server. Never rsync,
+  deploy into, or commit them (the repo holds only `test_sync.json`).
+- Site files sync with `--delete`; that is correct and is why the excludes matter.
+- User data is backed up daily by `../../backup-system/` — do not invent a second backup path here.
 
-- Toggle button (🔔) in auth bar to enable/disable
-- Uses Web Notifications API (no plugin required)
-- Notifies when a faucet timer reaches zero
-- Works in background tabs and minimized browser
-- Preference stored in localStorage (`faucetlist_notify`)
-- Only works while page is open (not when browser closed)
-- **Implementation**: notification is scheduled via `setTimeout` in `progress()` at timer start. This fires independently of the `requestAnimationFrame` display loop, which is paused in background tabs. The rAF loop handles display only; `setTimeout` handles notification. Do not merge these two concerns again.
+## Ads
 
-### Timer System
+Two server-side files: `data/ads.txt` (banner, one slot at the top) and `data/ads-floating.txt`
+(the dismissible floating slot). `getRandomAd()` in `index.php` picks one per page load, so ads work
+without JavaScript and without CORS. Admin: `/admin-ads.html` (login + admin privilege, via
+`auth-helper.php`).
 
-- **Real-time calculations** - Uses `Date.now()` timestamps for accurate time tracking
-- **Background tab immunity** - Timers remain accurate even when browser throttles background tabs
-- **Single animation loop** - All timers share one `requestAnimationFrame` loop for efficiency
-- **Throttled updates** - Display updates once per second for normal countdown speed
-- **Clean display** - Rounds seconds to eliminate floating-point precision errors
-- **Implementation**: Replaced `setTimeout` intervals with real-time elapsed time calculations
+**Files with no reader.** `data/` also holds `ads-header-728x90.txt`, `ads-header-320x50.txt` and
+`ads-content-300x250.txt` — nothing in `site/` reads them; the only readers are `index.php`,
+`get-banner-ads.php`, `save/delete-banner-ad.php` and `check-ads.php`, all of which use the two
+original files. They look like a half-done migration to named slots. Leave them until the ad
+migration is actually wanted; do not assume they are live.
 
-## Deployment
+The full detail — ad file format, the admin workflow, ad-blocker naming rules, testing steps, and
+the A-Ads iframe limitation — is in `docs/ads.md`. Network-wide conventions (uniform, not unified;
+`media-map.md`) are in `../ad-system/AGENTS.md`.
 
-**Local Development**
-- Requires PHP server (e.g. `php -S localhost:8000` in site/ folder)
-- Works offline for faucet tracking (localStorage)
-- Ad system requires PHP backend (won't show ads when opening file directly)
+## Open Graph
 
-**Production Deployment**
-- Use `./deploy-to-directadmin.sh` script
-- Syncs site files to DirectAdmin server at directadmin-de.kxe.io:10500
-- Data files (ads, user data) managed on server only - NOT synced from local
-- Uploaded images in `/media/` folder are protected from deletion
-- Uses SSH key authentication (faucetlist_key_rsa)
+Every public page carries `og:`/`twitter:` tags — `index.php`, `about.html`, `demo.html`,
+`ptc.html` and `guide.html` — pointing at a self-hosted `site/og-image.png` (1200×630), generated
+once from a saved template and downloaded. Regenerating it is a URL with encoded values, saved over
+the same file and redeployed: recipe and template IDs in `docs/open-graph.md`.
 
-**Setup for Deploy Script**
+## Timers and the notification path
+
+- **Real-time maths, not intervals.** Each faucet's state is its start time plus the initial time
+  left; `timeleft = initialTimeLeft - elapsed` from `Date.now()`. That is why throttled background
+  tabs still show the right countdown.
+- **One animation loop for all timers** (`updateAllTimers()` via `requestAnimationFrame`), display
+  updates throttled to once a second, seconds rounded to kill float noise.
+- **Notifications are scheduled separately**, by `setTimeout` inside `progress()` at timer start.
+  The rAF loop only paints; it is paused in background tabs, and the notification must not be.
+  **Do not merge these two concerns again** — that was the original bug.
+
+## Deploy
+
 ```bash
 ./deploy-to-directadmin.sh
 ```
 
-## Important Implementation Details
+rsync over SSH to `/home/faucetlist/domains/faucetlist.org/public_html/`, site files with
+`--delete`, excluding `.git`, `node_modules`, `.DS_Store`, `media`, `data` and `surfvisits.txt`. It
+runs a dry-run deletion check first and asks before deleting. Requires `rsync` on both ends; auth is
+the SSH key, not a password. Do not hand-roll an rsync: the excludes are the safety.
 
-### Social Media / Open Graph
+## Common tasks
 
-All public pages (`index.php`, `about.html`, `demo.html`, `ptc.html`) have Open Graph and Twitter Card meta tags for good social share previews.
+- **Test cloud sync:** add a faucet while logged in → DevTools shows `POST faucet-sync.php` → the
+  JSON file appears in the server's `data/faucetlist/` → reload loads from server.
+- **Reset the floating ad:** clear `faucetlist_floating_closed_ts` in `localStorage` (10-minute
+  dismissal timer).
+- **Test timer accuracy:** start a 5-minute timer, switch tabs or minimise for several minutes,
+  return — the countdown must be right, and the 🔔 notification must have fired.
+- **Ad changes:** `/admin-ads.html` (upload, add, edit, delete). Details in `docs/ads.md`.
 
-The `og:image` / `twitter:image` points to a self-hosted file `og-image.png` in the site root. This was generated once via **ogcdn.net** using a saved template (1200×630px, background image overlaid with title, description and CTA text) and downloaded for self-hosting.
+Mobile: content column max 800px, centred; progress bars flex; timer shows "✓" at very small sizes.
 
-**Template details:**
-- Service: https://www.opengraph.xyz (CDN: ogcdn.net)
-- Template name: *Faucet List Clean Tech*
-- Template ID: `c8bcadb7-7584-47bf-925f-627236ae1f7d`
-- Version: `2`
-- Background image: `https://faucetlist.org/faucetlist.png`
-- Logo: `https://faucetlist.org/favicons/favicon.svg`
+## Known limitations
 
-**URL pattern** (all values must be URL-encoded):
-```
-https://ogcdn.net/c8bcadb7-7584-47bf-925f-627236ae1f7d/v2/{imageUrl}/{logoUrl}/{titleText}/{descriptionText}/{ctaText}/og.png
-```
+- **A-Ads "adaptive" iframes do not scale** — setting width, height or aspect-ratio blurs, crops or
+  distorts them. Static image ads are fine; a static A-Ads unit on `/about.html` serves as the
+  verification copy. Consider own inventory when available.
+- No ad impression or click analytics; the ad system only stores and rotates.
+- API endpoints do not validate ad HTML (the admin is trusted).
+- Floating ads are dismissed by a timer, with no frequency capping.
+- Notifications only fire while the page is open.
 
-To regenerate `og-image.png` (e.g. if you change the background image or text), use the URL pattern above with updated encoded values, download the result, save it as `site/og-image.png`, and redeploy.
+## Archive
 
-### Ad System
-- Ads in `ads.txt` and `ads-floating.txt` are separated by `---` on its own line
-- PHP reads files server-side and picks random ad on each page load
-- Ad content is raw HTML - can contain `<img>`, `<a>`, `<script>` tags
-- Images uploaded via admin go to `/media/` folder
-- Admin can upload images, add/edit/delete ads via `admin-ads.html`
+- **2026-11-29 — rewritten to the house structure.** The `WARP (warp.dev)` header was an artefact of
+  another tool; replaced by the pointer line. The two timer sections said the same thing and were
+  merged. Deep detail moved to `docs/`: the ad system and ad-blocker naming (`docs/ads.md`), the
+  Open Graph template and regeneration recipe (`docs/open-graph.md`). Summaries and the rules stay
+  here.
+- **2026-11-29 — three false or stale facts corrected.** `analytics.py` was described as living at
+  the repo root and being deployed to `~/scripts/`; it lives in `../web-analytics/`. "No backup
+  system for user data files (manual backup needed)" was false — the daily hub job in
+  `../../backup-system/` covers `data/` and `media/`. The Open Graph page list omitted `guide.html`,
+  which carries the tags.
+- **2026-11-29 — flagged, not fixed:** the three named-slot ad files in `data/` that nothing reads
+  (see **Ads**), and the folder's overlapping notes (`DEPLOYMENT.md`, `MANUAL_DEPLOYMENT.md`,
+  `IMPLEMENTATION_PLAN.md`, `ANALYTICS_PROGRESS.md`, `TODO!!!!….txt`, three `SSH_KEY_*` files).
+  Consolidating those is a separate pass; none of them was touched here.
 
-### Ad-Blocker Avoidance
-- **Filenames**: Avoid ad dimensions (`728x90`, `300x250`) and keywords (`banner`, `ad`, `advert`). Use neutral names like `feature-green.png`, `partner1.jpg`
-- **Element IDs/classes**: Use neutral names. Current: `top-image` (banner container), `float-notice` (floating ad)
-- **Don't use**: `ad-banner`, `advertisement`, `sponsor`, `promo` in IDs/classes
-
-### Data Protection Strategy
-- Data files (`data/`) are NOT synced from local - managed entirely on server
-- Uploaded images in `media/*` are excluded from rsync --delete
-- Site files (`site/`) use `--delete` flag (removes deleted files from server)
-
-### User Authentication Notes
-- Admin interface (`admin-ads.html`) requires login and admin privileges via `auth-helper.php`
-- `requireAdmin()` function in `auth-helper.php` validates permissions
-- User session contains `combined_user_id` field used for data file naming
-
-### Mobile Responsiveness
-- Main content has max-width (800px) with centered layout
-- Timer display adapts (shows "✓" on very small screens)
-- Progress bars use responsive sizing with flexbox
-
-### Timer Implementation Details
-
-**Problem Solved:** Browser throttling of `setTimeout` in background tabs caused inaccurate countdowns.
-
-**Solution Architecture:**
-- `timerStates` object stores start time and initial time left for each faucet
-- `updateAllTimers()` function runs via `requestAnimationFrame` with throttling
-- Real-time calculation: `timeleft = initialTimeLeft - elapsed`
-- Display updates limited to once per second via `lastUpdateTime` tracking
-- `formatTime()` rounds seconds to eliminate floating-point precision errors
-
-**Key Functions:**
-- `progress()` - Initializes timer state and starts animation loop
-- `updateAllTimers()` - Main animation loop with throttling
-- `updateTimerDisplay()` - Updates progress bar and time display
-- `clearAllTimers()` - Cleans up all active timers and animation frame
-
-## Common Tasks
-
-### Testing the Ad System
-1. Deploy to server and visit the page - banner ad should appear at top
-2. For floating ads, clear `faucetlist_floating_closed_ts` in localStorage to reset the 10-minute timer
-3. Verify different ads appear on page reload (PHP randomly selects from ads.txt/ads-floating.txt)
-
-### Adding/Editing Ads
-1. Go to `/admin-ads.html` and sign in (requires admin privileges)
-2. Upload images using the upload section (saves to `/media/`)
-3. Add ad HTML using the uploaded image URL, or paste script tags for third-party ads
-4. Edit existing ads by clicking the Edit button
-5. Ads are stored in `data/ads.txt` (banner) or `data/ads-floating.txt` (floating)
-
-### Testing User Data Sync
-1. Add a faucet while logged in
-2. Check browser DevTools Network for POST to `faucet-sync.php`
-3. Check server: `ssh directsponsor-net`, look for JSON file in `data/faucetlist/`
-4. Reload page - should load from server
-
-### Testing Timer Accuracy
-1. Add a faucet with a timer (e.g., 5 minutes)
-2. Click "Claim" to start the countdown
-3. Switch to other tabs or minimize browser for several minutes
-4. Return to verify timer shows correct remaining time (should be accurate)
-5. Test notifications by enabling 🔔 and waiting for timer to complete
-
-### SSH Access
-- Use `ssh faucetlist-directadmin` (configured in ~/.ssh/config)
-- Key: `~/.ssh/faucetlist_key_rsa`
-- Server path: `/home/faucetlist/domains/faucetlist.org/`
-
-## File Organization
-
-```
-faucetlist.org/
-├── site/                    # Frontend + API
-│   ├── index.php           # Main app with PHP ad rotation
-│   ├── ptc.html            # PTC landing page (minimal, fast)
-│   ├── demo.html           # Demo with preset timers
-│   ├── admin-ads.html      # Ad management interface (upload, add, edit, delete)
-│   ├── favicon.ico         # Root favicon for browser default
-│   ├── api/                # Backend endpoints
-│   │   ├── faucet-sync.php
-│   │   ├── get-banner-ads.php
-│   │   ├── save-banner-ad.php
-│   │   ├── delete-banner-ad.php
-│   │   ├── upload-banner.php
-│   │   └── auth-helper.php
-│   ├── js/
-│   │   └── auth.js         # JWT auth class
-│   ├── media/              # Uploaded ad images (server-only, protected)
-│   └── favicons/           # Site branding
-├── data/                    # Local reference only (NOT synced to server)
-│   ├── ads.txt             # Example banner ads
-│   └── ads-floating.txt    # Example floating ads
-├── deploy-to-directadmin.sh # Deployment script
-└── AGENTS.md               # This file
-```
-
-**Server data structure** (at `/home/faucetlist/domains/faucetlist.org/`):
-```
-public_html/                 # Web root
-├── media/                   # Uploaded ad images
-└── [site files]
-data/                        # Outside web root
-├── ads.txt                  # Banner ad templates
-├── ads-floating.txt         # Floating ad templates  
-└── faucetlist/              # User data JSON files
-```
-
-## Current Status & Next Steps
-
-### Deployment
-✅ **Automated rsync deployment working** - SSH key authentication
-- Deploy script: `./deploy-to-directadmin.sh`
-- Site files synced with --delete flag
-- Data files and uploaded media protected (not overwritten)
-
-### Ad System
-✅ **PHP-based ad rotation** - No JavaScript fetch, no CORS issues
-- Server-side random selection from txt files
-- Admin interface with image upload, add/edit/delete functionality
-- Images stored in `/media/` folder (avoids ad-blocker detection)
-
-## Known Limitations
-
-- Ad system requires PHP server (won't display ads when opening file locally)
-- No analytics on ad impressions or clicks (stored in data files only)
-- Floating ads use simple timer-based dismissal, not sophisticated frequency capping
-- API endpoints don't validate ad HTML (assumes admin is trusted)
-- No backup system for user data files (manual backup needed)
-- **A-Ads "Adaptive" iframe ads don't scale properly** - Despite being labelled "responsive", they don't respect container sizing consistently. Setting width/height/aspect-ratio on the container or iframe results in blurring, cropping, or incorrect proportions. Static image ads work fine; the issue is specific to A-Ads adaptive iframes. A static version is kept on `/about.html` for A-Ads verification. Consider replacing with our own ads when inventory allows.
-
-## Future Considerations
-
-- ~~Phase 2: Chrome extension with notifications~~ Browser notifications now built-in
-- Currently no membership/payment system
-- Ad inventory management could use a database
-- Could implement ad scheduling and A/B testing
-
-## Priority and sort order
-- Faucets can be flagged as priority (checkbox, shown with a star marker).
-- Sort: ready faucets first, then by countdown.
+*Last updated: 2026-11-29*
