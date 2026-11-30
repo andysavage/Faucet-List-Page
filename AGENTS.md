@@ -153,7 +153,8 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
   which carries the tags.
 - **2026-11-29 — flagged, not fixed:** the three named-slot ad files in `data/` that nothing reads
   (see **Ads**), and the folder's overlapping notes (`DEPLOYMENT.md`, `MANUAL_DEPLOYMENT.md`,
-  `IMPLEMENTATION_PLAN.md`, `ANALYTICS_PROGRESS.md`, `TODO!!!!….txt`, three `SSH_KEY_*` files).
-  Consolidating those is a separate pass; none of them was touched here.
+  `IMPLEMENTATION_PLAN.md`, `ANALYTICS_PROGRESS.md`, three `SSH_KEY_*` files).
+  Consolidating those is a separate pass. **2026-11-30:** `TODO!!!!….txt` became `TODO.md`, which is
+  now the folder's list.
 
-*Last updated: 2026-11-29*
+*Last updated: 2026-11-30*
