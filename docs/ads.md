@@ -9,6 +9,10 @@ Detail moved out of `AGENTS.md` on 2026-11-29. Network-wide conventions are in
 - Floating: same, from `ads-floating.txt`; inline JS handles the close button with a 10-minute
   `localStorage` timer (`faucetlist_floating_closed_ts`).
 - Server-side selection means ads work with JavaScript off and there is no CORS or fetch step.
+- **Ads run on the home page only** (decided 2026-12-13). `guide.html`, `about.html` and `demo.html`
+  are read once to learn the site; ads there only get in the way. The one exception is the A-Ads
+  verification unit at the bottom of `about.html` (see below). `js/banner.js` (30 s new-visitor
+  delay, close button, 15-minute hide) acts on `#top-slot`, which only `index.php` has.
 - Files live **outside** the web root, at `/home/faucetlist/domains/faucetlist.org/data/`, so they
   are not publicly readable and are excluded from deploys.
 
@@ -53,7 +57,7 @@ nothing to do with ads.
 
 ## Unused files (2026-11-29)
 
-`data/` also contains `ads-header-728x90.txt`, `ads-header-320x50.txt` and
+The server's `data/` also contains `ads-header-728x90.txt`, `ads-header-320x50.txt` and
 `ads-content-300x250.txt`. Nothing in `site/` reads them: the only readers are `index.php`,
 `get-banner-ads.php`, `save-banner-ad.php`, `delete-banner-ad.php` and `check-ads.php`, all of
 which use `ads.txt` and `ads-floating.txt`. They look like a half-finished move to named slots
@@ -63,6 +67,11 @@ is wanted, it is a code change plus a slot vocabulary decision in `../../ad-syst
 ## A-Ads limitation
 
 A-Ads "adaptive" iframes do not scale: setting width, height or aspect-ratio on the container or
-the iframe produces blurring, cropping or wrong proportions. Static image ads are unaffected. A
-static A-Ads unit on `/about.html` is kept for their site-verification check. If inventory allows,
-replace them with own creative.
+the iframe produces blurring, cropping or wrong proportions. Static image ads are unaffected.
+
+**A-Ads verification unit — do not remove.** A-Ads checks that its code is permanently on the site
+and stops serving almost immediately if it can't find it. The home-page rotation is not enough: it
+shows A-Ads on only some loads, and hides it for 30 s from new visitors. So `about.html` carries
+the adaptive unit (2427210) permanently, at the bottom of the page in `#partner-wrap`, with a KEEP
+comment. It is the only ad outside the home page. (Until 2026-12-13 it sat at the top of `about.html`
+and `guide.html` in `#banner-wrap`, where `banner.js` couldn't find it — no delay, no close button.)

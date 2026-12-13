@@ -6,3 +6,10 @@
 
 # Node
 node_modules/
+
+# data/ is server-managed (ads edited via admin-ads.html, backed up by backup-system).
+# Only the sync test fixture lives here.
+data/*
+!data/faucetlist/
+data/faucetlist/*
+!data/faucetlist/test_sync.json

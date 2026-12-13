@@ -609,7 +609,7 @@ $floatingAd = getRandomAd('ads-floating.txt');
             transform: scale(1.1);
         }
 
-        #banner-outer { display: flex; flex-direction: column; }
+        #top-slot { display: flex; flex-direction: column; }
         .banner-close {
             margin-bottom: 4px;
             width: 26px;
@@ -901,7 +901,7 @@ $floatingAd = getRandomAd('ads-floating.txt');
         </div>
     </div>
 
-    <div id="banner-outer" style="position: relative; max-width: 728px; margin: 0 auto 20px auto; text-align: center;"<?php echo $bannerAd ? ' title="' . htmlspecialchars($bannerAd['label']) . '"' : ''; ?>>
+    <div id="top-slot" style="position: relative; max-width: 728px; margin: 0 auto 20px auto; text-align: center;"<?php echo $bannerAd ? ' title="' . htmlspecialchars($bannerAd['label']) . '"' : ''; ?>>
         <div id="banner-wrap"
             style="aspect-ratio: 728 / 90; display: flex; justify-content: center; align-items: center;">
             <?php echo $bannerAd ? $bannerAd['html'] : ''; ?>

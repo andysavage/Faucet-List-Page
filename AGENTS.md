@@ -44,7 +44,7 @@ part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `de
 |---|---|
 | `site/` | Web root: `index.php` (main app + server-side ad rotation), `ptc.html` (minimal PTC landing), `demo.html` (preset timers), `about.html`, `guide.html`, `stats.html`, `admin-ads.html`, `analytics.php`, `logger.php`, `refresh.php`, `css/site.css`, `js/` (`auth.js`, `banner.js`, `darkmode.js`), `favicons/`, `media/` (server-only) |
 | `site/api/` | `faucet-sync.php`, `get-banner-ads.php`, `save-banner-ad.php`, `delete-banner-ad.php`, `upload-banner.php`, `auth-helper.php`, `check-ads.php`, `user-stats.php`, `where-is-my-data.php`, `test-path.php` |
-| `data/` | Local reference copies of the ad files, plus `data/faucetlist/` — **only `test_sync.json` locally**; real user JSON is server-only |
+| `data/` | Locally only `data/faucetlist/test_sync.json` (a sync test fixture); everything else is gitignored. The real ad files and user JSON are **server-only** — view with `ssh faucetlist-directadmin 'cat ~/domains/faucetlist.org/data/ads.txt'`. Dated working copies go in `../ad-system/snapshots/` |
 | `deploy-to-directadmin.sh` | The deploy (rsync over SSH) |
 | `docs/` | `ads.md` (ad system, adblocker naming), `open-graph.md` (share-image recipe) |
 
@@ -75,10 +75,11 @@ modal — never silently merged. A failed cloud fetch falls back to `localStorag
 
 Two server-side files: `data/ads.txt` (banner, one slot at the top) and `data/ads-floating.txt`
 (the dismissible floating slot). `getRandomAd()` in `index.php` picks one per page load, so ads work
-without JavaScript and without CORS. Admin: `/admin-ads.html` (login + admin privilege, via
+without JavaScript and without CORS. Ads are **home page only**, apart from the A-Ads verification
+unit at the bottom of `about.html`. Admin: `/admin-ads.html` (login + admin privilege, via
 `auth-helper.php`).
 
-**Files with no reader.** `data/` also holds `ads-header-728x90.txt`, `ads-header-320x50.txt` and
+**Files with no reader.** The server's `data/` also holds `ads-header-728x90.txt`, `ads-header-320x50.txt` and
 `ads-content-300x250.txt` — nothing in `site/` reads them; the only readers are `index.php`,
 `get-banner-ads.php`, `save/delete-banner-ad.php` and `check-ads.php`, all of which use the two
 original files. They look like a half-done migration to named slots. Leave them until the ad
@@ -132,14 +133,19 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
 ## Known limitations
 
 - **A-Ads "adaptive" iframes do not scale** — setting width, height or aspect-ratio blurs, crops or
-  distorts them. Static image ads are fine; a static A-Ads unit on `/about.html` serves as the
-  verification copy. Consider own inventory when available.
+  distorts them. Static image ads are fine. The adaptive unit at the bottom of `/about.html` is the
+  **A-Ads verification copy — keep it**, or A-Ads stops serving almost at once (`docs/ads.md`). Consider own inventory when available.
 - No ad impression or click analytics; the ad system only stores and rotates.
 - API endpoints do not validate ad HTML (the admin is trusted).
 - Floating ads are dismissed by a timer, with no frequency capping.
 - Notifications only fire while the page is open.
 
 ## Archive
+
+- **2026-12-13 — local ad files removed from git.** `data/ads*.txt` were tracked but last updated by
+  an auto-commit on 2026-02-09; they held placeholder banners while the server had the real ads.
+  Removed and gitignored. A snapshot of the live files is in
+  `../ad-system/snapshots/faucetlist-2026-12-13/`; the daily backup keeps the history.
 
 - **2026-11-29 — rewritten to the house structure.** The `WARP (warp.dev)` header was an artefact of
   another tool; replaced by the pointer line. The two timer sections said the same thing and were
@@ -157,4 +163,4 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
   Consolidating those is a separate pass. **2026-11-30:** `TODO!!!!….txt` became `TODO.md`, which is
   now the folder's list.
 
-*Last updated: 2026-11-30*
+*Last updated: 2026-12-13*

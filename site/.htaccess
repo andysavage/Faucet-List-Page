@@ -15,3 +15,20 @@ SetEnv ANALYTICS_TOKEN fl-stats-2026
     Order allow,deny
     Deny from all
 </Files>
+
+# Browser caching for static assets (bandwidth is capped at 1GB/month).
+# Browsers keep images up to 7 days and CSS/JS up to 1 day, so to replace an image
+# upload it under a NEW filename (lqw-4.webp, not over lqw-1.webp) or visitors see the old one.
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/gif "access plus 7 days"
+    ExpiresByType image/png "access plus 7 days"
+    ExpiresByType image/jpeg "access plus 7 days"
+    ExpiresByType image/webp "access plus 7 days"
+    ExpiresByType image/svg+xml "access plus 7 days"
+    ExpiresByType image/x-icon "access plus 7 days"
+    ExpiresByType image/vnd.microsoft.icon "access plus 7 days"
+    ExpiresByType text/css "access plus 1 day"
+    ExpiresByType application/javascript "access plus 1 day"
+    ExpiresByType text/javascript "access plus 1 day"
+</IfModule>

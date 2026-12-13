@@ -60,7 +60,7 @@ li { margin-bottom: 8px; }
 .cta a { color: #2ea2cc; font-weight: bold; }
 
 /* ── Banner close button ── */
-#banner-outer { display: flex; flex-direction: column; }
+#top-slot { display: flex; flex-direction: column; }
 
 .banner-close {
     margin-bottom: 4px;

@@ -2,7 +2,7 @@
     var HIDE_DURATION     = 15 * 60 * 1000; // 15 minutes
     var STORAGE_KEY       = 'faucetlist_banner_closed_ts';
     var NEW_VISITOR_DELAY = 30 * 1000; // 30 seconds
-    var CONTAINER_ID      = 'banner-outer';
+    var CONTAINER_ID      = 'top-slot';
 
     var container = document.getElementById(CONTAINER_ID);
     if (!container) return;

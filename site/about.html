@@ -46,12 +46,6 @@
 
 <body>
     <button id="dark-mode-toggle" class="dark-mode-toggle" title="Toggle dark mode">🌙</button>
-    <div id="banner-wrap" style="width: 100%; max-width: 728px; margin: auto; z-index: 99998;">
-        <iframe data-aa='2427210' src='//acceptable.a-ads.com/2427210/?size=Adaptive'
-            style='border:0; padding:0; width:100%; aspect-ratio: 728 / 90; overflow:hidden; display: block; margin: auto'></iframe>
-    </div>
-    <script src="/js/banner.js"></script>
-
     <a href="/" class="back-link">← Back to Faucet List</a>
     <h1>About Faucet List</h1>
     <p class="subtitle">Keep track of all the sites you visit regularly with personal timers and optional notifications.
@@ -101,6 +95,15 @@
         <strong>Ready to try it?</strong><br>
         <a href="/">Start tracking your sites</a> – no signup required.<br>
         Or check out the <a href="/demo.html">demo</a> to see how it works.
+    </div>
+
+    <!-- KEEP: A-Ads verification unit (2427210). A-Ads checks that its code is permanently on the
+         site and stops serving our ads almost immediately if it can't find it. The home-page
+         rotation alone isn't enough (it shows A-Ads only some of the time, after a delay).
+         This is the only ad outside the home page; see docs/ads.md. -->
+    <div id="partner-wrap" style="width: 100%; max-width: 728px; margin: 30px auto 0 auto;">
+        <iframe data-aa='2427210' src='//acceptable.a-ads.com/2427210/?size=Adaptive'
+            style='border:0; padding:0; width:100%; aspect-ratio: 728 / 90; overflow:hidden; display: block; margin: auto'></iframe>
     </div>
 
     <script src="/js/darkmode.js"></script>

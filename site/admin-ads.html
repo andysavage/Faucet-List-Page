@@ -509,9 +509,9 @@
                 }
                 const linkUrl = $('#link-url').val().trim();
                 if (linkUrl) {
-                    html = `<a href="${linkUrl}" target="_blank" rel="noopener"><img src="${imageUrl}" alt="Advertisement" style="max-width:100%;"></a>`;
+                    html = `<a href="${linkUrl}" target="_blank" rel="noopener"><img src="${imageUrl}" alt="" style="max-width:100%;"></a>`;
                 } else {
-                    html = `<img src="${imageUrl}" alt="Advertisement" style="max-width:100%;">`;
+                    html = `<img src="${imageUrl}" alt="" style="max-width:100%;">`;
                 }
             } else {
                 // Custom code mode
