@@ -47,7 +47,7 @@ part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `de
 | `site/api/` | `faucet-sync.php`, `get-banner-ads.php`, `save-banner-ad.php`, `delete-banner-ad.php`, `upload-banner.php`, `auth-helper.php`, `check-ads.php`, `user-stats.php`, `where-is-my-data.php` |
 | `data/` | Locally only `data/faucetlist/test_sync.json` (a sync test fixture); everything else is gitignored. The real ad files and user JSON are **server-only** — view with `ssh faucetlist-directadmin 'cat ~/domains/faucetlist.org/data/ads.txt'`. Dated working copies go in `../ad-system/snapshots/` |
 | `deploy-to-directadmin.sh` | The deploy (rsync over SSH) |
-| `docs/` | `ads.md` (ad system, adblocker naming), `open-graph.md` (share-image recipe), `priority-feature.md` and `stacksats-idea.md` (unbuilt feature specs, listed in `TODO.md`) |
+| `docs/` | `ads.md` (ad system, adblocker naming), `open-graph.md` (share-image recipe), `stacksats-idea.md` (long-term idea, listed in `TODO.md`) |
 
 `analytics.py` and its cron wrapper are **not** in this repo. They live in `../web-analytics/`
 (`analytics.py`, `run-analytics-directadmin.sh`, deployed to `~/scripts/`; its `AGENTS.md`
@@ -145,7 +145,9 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
   "Ad Space Available") and nothing read them — an unfinished copy of clickforcharity's named
   slots. Deleted; copies in `../ad-system/snapshots/faucetlist-2026-12-13/`. The four old GitHub
   branches were already gone; the local `old/june-sync-fix` was deleted (its one unique idea is in
-  `TODO.md`).
+  `TODO.md`). Same day: the priority star and edit button were found already built, so their
+  to-dos and `docs/priority-feature.md` went; the browser extension idea was dropped (the page's
+  own notifications are enough).
 - **2026-12-13 — loose root notes removed.** `DEPLOYMENT.md`, `MANUAL_DEPLOYMENT.md`,
   `IMPLEMENTATION_PLAN.md`, `ANALYTICS_PROGRESS.md`, `overview.md`, `aa-notes.txt` (empty),
   `landing-page.html` (a SatoshiHost page), `run-analytics.sh` (identical to
