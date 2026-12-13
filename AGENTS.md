@@ -30,7 +30,7 @@ part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `de
 | Thing | State |
 |---|---|
 | Live URL | `https://faucetlist.org` |
-| Server | DirectAdmin, `directadmin-de.kxe.io:10500`; SSH alias `faucetlist-directadmin`, key `~/.ssh/faucetlist_key_rsa` |
+| Server | DirectAdmin, `directadmin-de.kxe.io:10500`; SSH alias `faucetlist-directadmin`, per-machine keys (`~/.ssh/hp3`, hp4) per `../../security/SECURITY.md` §5. Panel login: `pass sites/directadmin-de.kxe.io/faucetlist` |
 | Web root | `/home/faucetlist/domains/faucetlist.org/public_html/` |
 | Data dir | `/home/faucetlist/domains/faucetlist.org/data/` — **outside** the web root, server-managed |
 | Auth | JWT from auth.directsponsor.org; session in `localStorage` as `auth_session`; optional (guest mode is complete) |
@@ -44,13 +44,14 @@ part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `de
 | Path | What it is |
 |---|---|
 | `site/` | Web root: `index.php` (main app + server-side ad rotation), `ptc.html` (minimal PTC landing), `demo.html` (preset timers), `about.html`, `guide.html`, `stats.html`, `admin-ads.html`, `analytics.php`, `logger.php`, `refresh.php`, `css/site.css`, `js/` (`auth.js`, `banner.js`, `darkmode.js`), `favicons/`, `media/` (server-only) |
-| `site/api/` | `faucet-sync.php`, `get-banner-ads.php`, `save-banner-ad.php`, `delete-banner-ad.php`, `upload-banner.php`, `auth-helper.php`, `check-ads.php`, `user-stats.php`, `where-is-my-data.php`, `test-path.php` |
+| `site/api/` | `faucet-sync.php`, `get-banner-ads.php`, `save-banner-ad.php`, `delete-banner-ad.php`, `upload-banner.php`, `auth-helper.php`, `check-ads.php`, `user-stats.php`, `where-is-my-data.php` |
 | `data/` | Locally only `data/faucetlist/test_sync.json` (a sync test fixture); everything else is gitignored. The real ad files and user JSON are **server-only** — view with `ssh faucetlist-directadmin 'cat ~/domains/faucetlist.org/data/ads.txt'`. Dated working copies go in `../ad-system/snapshots/` |
 | `deploy-to-directadmin.sh` | The deploy (rsync over SSH) |
-| `docs/` | `ads.md` (ad system, adblocker naming), `open-graph.md` (share-image recipe) |
+| `docs/` | `ads.md` (ad system, adblocker naming), `open-graph.md` (share-image recipe), `priority-feature.md` and `stacksats-idea.md` (unbuilt feature specs, listed in `TODO.md`) |
 
-`analytics.py` is **not** in this repo. It lives in `../web-analytics/analytics.py`, together with
-its setup guide and deployment notes; this site only hosts the JSON output and `analytics.php`.
+`analytics.py` and its cron wrapper are **not** in this repo. They live in `../web-analytics/`
+(`analytics.py`, `run-analytics-directadmin.sh`, deployed to `~/scripts/`; its `AGENTS.md`
+§Deploying has the DirectAdmin steps). This site only hosts the JSON output and `analytics.php`.
 
 ## Rules
 
@@ -144,6 +145,19 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
 - Notifications only fire while the page is open.
 
 ## Archive
+
+- **2026-12-13 — loose root notes removed.** `DEPLOYMENT.md`, `MANUAL_DEPLOYMENT.md`,
+  `IMPLEMENTATION_PLAN.md`, `ANALYTICS_PROGRESS.md`, `overview.md`, `aa-notes.txt` (empty),
+  `landing-page.html` (a SatoshiHost page), `run-analytics.sh` (identical to
+  `../web-analytics/run-analytics-directadmin.sh`) and old screenshots: stale or duplicated by this
+  file, README or web-analytics. `ANALYTICS_PROGRESS.md` said AWStats replaced the custom analytics
+  — false, the Python cron runs daily. Open items went to `TODO.md`; the two idea files went to
+  `docs/`. Source images for the guide page moved out of git to `~/backups/faucetlist.org/source-images/`.
+- **2026-12-13 — leaked panel password.** `SSH_KEY_SETUP.md` and `SSH_KEY_TO_PASTE.txt` held the
+  live DirectAdmin password for `faucetlist`, public on GitHub since 2026-02-09. Password changed
+  (verified: new works, old refused), files deleted; the dead value stays in git history. The old
+  `ssh-rsa faucetlist@directadmin-de.kxe.io` key (no known machine held it) was removed from the
+  server's `authorized_keys`; backup `authorized_keys.bak-rsa-20261213`.
 
 - **2026-12-13 — local ad files removed from git.** `data/ads*.txt` were tracked but last updated by
   an auto-commit on 2026-02-09; they held placeholder banners while the server had the real ads.
