@@ -140,6 +140,13 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
 
 ## Archive
 
+- **2026-12-13 — GitHub Pages turned off.** A leftover from before the DirectAdmin host: a
+  legacy Pages build from `main` that published only the README through Jekyll (no PHP), at
+  `andysavage.github.io/Faucet-List-Page/`. Its managed `pages build and deployment` workflow
+  failed on pushes — the deploy job sat in `deployment_queued` and ended "Deployment failed, try
+  again later", which is a GitHub-side fault, not the code. Nothing in the repo, the repo's
+  homepage field or the site pointed at it. Pages is now disabled; re-enabling it is one setting
+  and would bring the failing runs back.
 - **2026-12-13 — unused ad files deleted.** `ads-header-728x90.txt`, `ads-header-320x50.txt` and
   `ads-content-300x250.txt` in the server's `data/` held only placeholders (`example-advertiser*.com`,
   "Ad Space Available") and nothing read them — an unfinished copy of clickforcharity's named
