@@ -35,6 +35,7 @@ part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `de
 | Data dir | `/home/faucetlist/domains/faucetlist.org/data/` — **outside** the web root, server-managed |
 | Auth | JWT from auth.directsponsor.org; session in `localStorage` as `auth_session`; optional (guest mode is complete) |
 | Analytics | server-side log parse → `public_html/data/analytics/report-YYYY-MM-DD.json`, daily cron. The pipeline lives in `../web-analytics/` |
+| Analytics token | `/home/faucetlist/.analytics-token` (server-only, mode 600); master copy `pass secrets/faucetlist-analytics-token`. Rotation: `../../security/SECURITY.md` §5 |
 | Backups | daily 05:45 UTC, pulled by the hub: `data/` + `public_html/media/` tarred by `../../backup-system/backup-faucetlist-data.sh` |
 | Repo | git; last commit 2026-11-21. Working tree had uncommitted ad-file changes on 2026-11-29 |
 

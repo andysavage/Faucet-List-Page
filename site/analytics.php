@@ -8,14 +8,17 @@
  * with either parser — or both on different servers.
  *
  * ── Setup ────────────────────────────────────────────────────────────
+ * The token lives in a server-only file, mode 600, outside the web root:
+ *   /home/faucetlist/.analytics-token  (override: SetEnv ANALYTICS_TOKEN_FILE)
+ * Master copy: pass secrets/faucetlist-analytics-token. No file, no access.
+ *
  * Add to .htaccess:
  *
- *   SetEnv ANALYTICS_TOKEN  change-this-secret
  *   SetEnv LOGGER_LOG_FILE  /home/user/logs/access-self.log
  *   SetEnv ANALYTICS_DATA   /home/user/public_html/data/analytics
  *
  * ── Run ──────────────────────────────────────────────────────────────
- *   https://yoursite.com/analytics.php?token=change-this-secret
+ *   https://yoursite.com/analytics.php?token=<token>
  *
  * Optional query params:
  *   &append=1    merge into existing reports instead of overwriting
@@ -30,14 +33,15 @@
 
 // ── Configuration ────────────────────────────────────────────────────
 
-$TOKEN        = getenv('ANALYTICS_TOKEN') ?: 'change-this-secret';
+$TOKEN_FILE   = getenv('ANALYTICS_TOKEN_FILE') ?: '/home/faucetlist/.analytics-token';
+$TOKEN        = is_readable($TOKEN_FILE) ? trim(file_get_contents($TOKEN_FILE)) : '';
 $LOG_FILE     = getenv('LOGGER_LOG_FILE') ?: __DIR__ . '/access.log';
 $DATA_DIR     = getenv('ANALYTICS_DATA')  ?: __DIR__ . '/data/analytics';
 
 // ── Auth ─────────────────────────────────────────────────────────────
 
 $given = $_GET['token'] ?? '';
-if (!hash_equals($TOKEN, $given)) {
+if ($TOKEN === '' || !hash_equals($TOKEN, $given)) {
     http_response_code(403);
     exit('Forbidden');
 }
