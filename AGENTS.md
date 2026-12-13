@@ -8,7 +8,7 @@ first. Anything below takes precedence over them.
 | Section | Use it for |
 |---|---|
 | **Brief** | What the site is |
-| **Current** | Live state as of 2026-11-29 |
+| **Current** | Live state as of 2026-12-13 |
 | **Data** | Paths, files, where the analytics live |
 | **Rules** | Cloud-sync safety, what a deploy must never touch |
 | **Ads** | The two ad files, and the deep dive in `docs/` |
@@ -16,7 +16,7 @@ first. Anything below takes precedence over them.
 | **Timers** | Why notifications and display are separate loops |
 | **Deploy** | The one deploy script and what it excludes |
 | **Known limitations** | Recorded, not bugs to rediscover |
-| **Archive** | What the 2026-11-29 rewrite removed, and where it went |
+| **Archive** | What was removed, and where it went |
 
 ## Brief
 
@@ -25,7 +25,7 @@ one is ready. Live at **faucetlist.org**. Guests are pure `localStorage`; signin
 cloud sync through the network's shared JWT auth. PHP and vanilla JS, no framework, no build step —
 part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `deploy.sh`).
 
-## Current (2026-11-29)
+## Current (2026-12-13)
 
 | Thing | State |
 |---|---|
@@ -37,7 +37,8 @@ part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `de
 | Analytics | server-side log parse → `public_html/data/analytics/report-YYYY-MM-DD.json`, daily cron. The pipeline lives in `../web-analytics/` |
 | Analytics token | `/home/faucetlist/.analytics-token` (server-only, mode 600); master copy `pass secrets/faucetlist-analytics-token`. Rotation: `../../security/SECURITY.md` §5 |
 | Backups | daily 05:45 UTC, pulled by the hub: `data/` + `public_html/media/` tarred by `../../backup-system/backup-faucetlist-data.sh` |
-| Repo | git, `github.com/andysavage/Faucet-List-Page`, `main` only |
+| Repo | git, `github.com/andysavage/Faucet-List-Page`, `main` only; its homepage field is `https://faucetlist.org` |
+| Hosting | DirectAdmin only. GitHub holds the source and nothing else: GitHub Pages is off, so there is no `github.io` copy and no managed Pages workflow |
 
 ## Data
 
@@ -144,9 +145,11 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
   legacy Pages build from `main` that published only the README through Jekyll (no PHP), at
   `andysavage.github.io/Faucet-List-Page/`. Its managed `pages build and deployment` workflow
   failed on pushes — the deploy job sat in `deployment_queued` and ended "Deployment failed, try
-  again later", which is a GitHub-side fault, not the code. Nothing in the repo, the repo's
-  homepage field or the site pointed at it. Pages is now disabled; re-enabling it is one setting
-  and would bring the failing runs back.
+  again later", which is a GitHub-side fault, not the code. Nothing then pointed at it: no link in
+  the repo, an empty homepage field, no DNS record. Pages is now disabled, and the repo's homepage
+  field points at `https://faucetlist.org`. The managed workflow has no delete or disable in
+  GitHub's API (404 and 422), so its 52 runs were deleted, which removes it from the Actions tab.
+  Re-enabling Pages would start a fresh copy and a new managed workflow.
 - **2026-12-13 — unused ad files deleted.** `ads-header-728x90.txt`, `ads-header-320x50.txt` and
   `ads-content-300x250.txt` in the server's `data/` held only placeholders (`example-advertiser*.com`,
   "Ad Space Available") and nothing read them — an unfinished copy of clickforcharity's named
