@@ -11,8 +11,11 @@
 #   ./deploy-to-directadmin.sh
 #
 # WHAT IT DOES:
-#   1. Syncs all site files (HTML, JavaScript, CSS, PHP API) to the server
-#   2. Data files (ads, user data) are managed on server only via admin interface
+#   1. Never commits. Warns (y/N) if site/ has uncommitted changes; pushes
+#      commits that are not on GitHub yet
+#   2. Previews deletions and asks before any
+#   3. Syncs all site files (HTML, JavaScript, CSS, PHP API) to the server
+#   4. Data files (ads, user data) are managed on server only via admin interface
 #
 # DEPLOYMENT TARGETS:
 #   Site files:   /home/faucetlist/domains/faucetlist.org/public_html/
@@ -51,37 +54,33 @@ success() { echo -e "${GREEN}✅ $1${NC}"; }
 warning() { echo -e "${YELLOW}⚠️  $1${NC}"; }
 error_exit() { echo -e "${RED}❌ $1${NC}"; exit 1; }
 
-# Auto-commit pending changes to git
-auto_commit_changes() {
-    log "Checking for pending git changes..."
-    
-    if [[ -n $(git status --porcelain) ]]; then
-        local change_count=$(git status --porcelain | wc -l)
-        log "Found $change_count pending changes"
-        
+# Git check: never commit for you. Warn if uncommitted site/ changes would go live,
+# and push any commits you have already made.
+check_git_state() {
+    log "Checking git state..."
+
+    local dirty
+    dirty=$(git status --porcelain -- "$LOCAL_SITE_DIR")
+    if [[ -n "$dirty" ]]; then
+        warning "Uncommitted changes in site/ would go live without being in git:"
+        echo "$dirty" | sed 's/^/  /'
         echo ""
-        read -p "Enter commit message (or press Enter for auto-generated): " -r custom_msg
-        echo ""
-        
-        git add -A
-        
-        if [[ -n "$custom_msg" ]]; then
-            local commit_msg="$custom_msg"
-        else
-            local commit_msg="faucetlist deploy - $(date +'%Y-%m-%d %H:%M:%S')"
+        read -rp "Deploy them anyway? (y/N): " -n 1
+        echo
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            error_exit "Deployment cancelled. Commit first, then deploy."
         fi
-        
-        git commit -m "$commit_msg"
-        success "Committed $change_count changes: $commit_msg"
-        
-        log "Pushing to GitHub..."
-        if git push origin main 2>/dev/null || git push origin master 2>/dev/null; then
+    else
+        success "site/ matches the last commit."
+    fi
+
+    if [[ -n $(git log --oneline @{u}.. 2>/dev/null) ]]; then
+        log "Pushing unpushed commits to GitHub..."
+        if git push; then
             success "Pushed to GitHub"
         else
             warning "Failed to push to GitHub (continuing with deployment)"
         fi
-    else
-        log "No pending changes to commit"
     fi
 }
 
@@ -125,11 +124,7 @@ echo ""
 # Trap errors and pause before exit
 trap 'echo ""; echo -e "${RED}❌ Deployment failed or interrupted${NC}"; read -rp "Press Enter to close..."; exit 1' ERR INT TERM
 
-# Auto-commit any pending changes
-auto_commit_changes
-if [ $? -ne 0 ]; then
-    error_exit "Auto-commit failed"
-fi
+check_git_state
 
 # Verify local directories exist
 if [ ! -d "$LOCAL_SITE_DIR" ]; then

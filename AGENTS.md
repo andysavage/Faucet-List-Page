@@ -37,7 +37,7 @@ part of the DirectSponsor network, but its own deploy path (DirectAdmin, not `de
 | Analytics | server-side log parse → `public_html/data/analytics/report-YYYY-MM-DD.json`, daily cron. The pipeline lives in `../web-analytics/` |
 | Analytics token | `/home/faucetlist/.analytics-token` (server-only, mode 600); master copy `pass secrets/faucetlist-analytics-token`. Rotation: `../../security/SECURITY.md` §5 |
 | Backups | daily 05:45 UTC, pulled by the hub: `data/` + `public_html/media/` tarred by `../../backup-system/backup-faucetlist-data.sh` |
-| Repo | git; last commit 2026-11-21. Working tree had uncommitted ad-file changes on 2026-11-29 |
+| Repo | git, `github.com/andysavage/Faucet-List-Page`, `main` only |
 
 ## Data
 
@@ -116,7 +116,9 @@ the same file and redeployed: recipe and template IDs in `docs/open-graph.md`.
 
 rsync over SSH to `/home/faucetlist/domains/faucetlist.org/public_html/`, site files with
 `--delete`, excluding `.git`, `node_modules`, `.DS_Store`, `media`, `data` and `surfvisits.txt`. It
-runs a dry-run deletion check first and asks before deleting. Requires `rsync` on both ends; auth is
+runs a dry-run deletion check first and asks before deleting. It **never commits**: if `site/` has
+uncommitted changes it lists them and asks (y/N, default no), and it pushes commits not yet on GitHub.
+Until 2026-12-13 it ran `git add -A` + commit, which is how stale `data/` files got into git. Requires `rsync` on both ends; auth is
 the SSH key, not a password. Do not hand-roll an rsync: the excludes are the safety.
 
 ## Common tasks
