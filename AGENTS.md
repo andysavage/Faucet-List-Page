@@ -81,12 +81,6 @@ without JavaScript and without CORS. Ads are **home page only**, apart from the 
 unit at the bottom of `about.html`. Admin: `/admin-ads.html` (login + admin privilege, via
 `auth-helper.php`).
 
-**Files with no reader.** The server's `data/` also holds `ads-header-728x90.txt`, `ads-header-320x50.txt` and
-`ads-content-300x250.txt` — nothing in `site/` reads them; the only readers are `index.php`,
-`get-banner-ads.php`, `save/delete-banner-ad.php` and `check-ads.php`, all of which use the two
-original files. They look like a half-done migration to named slots. Leave them until the ad
-migration is actually wanted; do not assume they are live.
-
 The full detail — ad file format, the admin workflow, ad-blocker naming rules, testing steps, and
 the A-Ads iframe limitation — is in `docs/ads.md`. Network-wide conventions (uniform, not unified;
 `media-map.md`) are in `../ad-system/AGENTS.md`.
@@ -146,6 +140,12 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
 
 ## Archive
 
+- **2026-12-13 — unused ad files deleted.** `ads-header-728x90.txt`, `ads-header-320x50.txt` and
+  `ads-content-300x250.txt` in the server's `data/` held only placeholders (`example-advertiser*.com`,
+  "Ad Space Available") and nothing read them — an unfinished copy of clickforcharity's named
+  slots. Deleted; copies in `../ad-system/snapshots/faucetlist-2026-12-13/`. The four old GitHub
+  branches were already gone; the local `old/june-sync-fix` was deleted (its one unique idea is in
+  `TODO.md`).
 - **2026-12-13 — loose root notes removed.** `DEPLOYMENT.md`, `MANUAL_DEPLOYMENT.md`,
   `IMPLEMENTATION_PLAN.md`, `ANALYTICS_PROGRESS.md`, `overview.md`, `aa-notes.txt` (empty),
   `landing-page.html` (a SatoshiHost page), `run-analytics.sh` (identical to
@@ -175,7 +175,7 @@ Mobile: content column max 800px, centred; progress bars flex; timer shows "✓"
   `../../backup-system/` covers `data/` and `media/`. The Open Graph page list omitted `guide.html`,
   which carries the tags.
 - **2026-11-29 — flagged, not fixed:** the three named-slot ad files in `data/` that nothing reads
-  (see **Ads**), and the folder's overlapping notes (`DEPLOYMENT.md`, `MANUAL_DEPLOYMENT.md`,
+  (deleted 2026-12-13), and the folder's overlapping notes (`DEPLOYMENT.md`, `MANUAL_DEPLOYMENT.md`,
   `IMPLEMENTATION_PLAN.md`, `ANALYTICS_PROGRESS.md`, three `SSH_KEY_*` files).
   Consolidating those is a separate pass — **done 2026-12-13** (entry above). **2026-11-30:** `TODO!!!!….txt` became `TODO.md`, which is
   now the folder's list.

@@ -55,15 +55,6 @@ nothing to do with ads.
 3. For the floating ad, clear `faucetlist_floating_closed_ts` in `localStorage` to reset dismissal.
 4. `check-ads.php` reports what the server can see, useful when an ad file is missing or unreadable.
 
-## Unused files (2026-11-29)
-
-The server's `data/` also contains `ads-header-728x90.txt`, `ads-header-320x50.txt` and
-`ads-content-300x250.txt`. Nothing in `site/` reads them: the only readers are `index.php`,
-`get-banner-ads.php`, `save-banner-ad.php`, `delete-banner-ad.php` and `check-ads.php`, all of
-which use `ads.txt` and `ads-floating.txt`. They look like a half-finished move to named slots
-(the `clickforcharity.net` vocabulary). Treat them as data, not as live inventory; if the migration
-is wanted, it is a code change plus a slot vocabulary decision in `../../ad-system/AGENTS.md`.
-
 ## A-Ads limitation
 
 A-Ads "adaptive" iframes do not scale: setting width, height or aspect-ratio on the container or
